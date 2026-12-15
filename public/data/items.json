@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "itemid": "item-001",
+      "item_id": "ITEM-001",
+      "item_name": "전동드릴",
+      "category_id": "TOOL",
+      "description": "가정용 전동드릴",
+      "usage_precautions": "사용 전 비트가 단단히 고정됐는지 확인하고, 회전 중인 비트에 손을 대지 마세요. 작업물을 고정한 뒤 사용하고, 사용 후에는 전원을 끄고 안전하게 보관해 주세요.",
+      "condition": "양호",
+      "daily_price": 5000,
+      "image_url": "/images/drill.jpg"
+    },
+    {
+      "itemid": "item-002",
+      "item_id": "ITEM-002",
+      "item_name": "캠핑 의자",
+      "category_id": "CAMPING",
+      "description": "접이식 캠핑 의자",
+      "usage_precautions": "사용 전에 의자가 완전히 펼쳐져 고정됐는지 확인하고 평평한 바닥에서 사용해 주세요. 의자 위에 올라서거나 불안정한 곳에 두지 마세요.",
+      "condition": "양호",
+      "daily_price": 3000,
+      "image_url": "/images/chair.jpg"
+    },
+    {
+      "itemid": "item-003",
+      "item_id": "ITEM-003",
+      "item_name": "스팀 청소기",
+      "category_id": "HOME",
+      "description": "가정용 스팀 청소기",
+      "usage_precautions": "스팀 배출구를 사람이나 피부 쪽으로 향하지 마세요. 사용 직후에는 뜨거운 부분을 만지지 말고, 물을 보충하거나 정리하기 전에 전원을 끄고 충분히 식혀 주세요.",
+      "condition": "사용감 있음",
+      "daily_price": 7000,
+      "image_url": "/images/cleaner.jpg"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+export const navigationItems = [
+  { label: '물품 목록', href: '/' },
+  { label: '희망 목록', href: '/wishlist' },
+]

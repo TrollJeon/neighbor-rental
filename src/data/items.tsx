@@ -1,0 +1,113 @@
+import {
+  categoryLabels,
+  itemConditions,
+  type CategoryId,
+  type BrowsableItem,
+  type ItemCondition,
+  type ItemCollection,
+  type ItemRecord,
+} from '../types/item'
+
+const itemFields = [
+  'itemid',
+  'item_id',
+  'item_name',
+  'category_id',
+  'description',
+  'usage_precautions',
+  'condition',
+  'daily_price',
+  'image_url',
+]
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isCategoryId = (value: unknown): value is CategoryId =>
+  typeof value === 'string' &&
+  Object.prototype.hasOwnProperty.call(categoryLabels, value)
+
+const isItemCondition = (value: unknown): value is ItemCondition =>
+  typeof value === 'string' && itemConditions.some((condition) => condition === value)
+
+export function isItemRecord(value: unknown): value is ItemRecord {
+  if (!isRecord(value)) return false
+
+  const keys = Object.keys(value)
+  return (
+    keys.length === itemFields.length &&
+    itemFields.every((field) => keys.includes(field)) &&
+    typeof value.itemid === 'string' &&
+    /^item-\d{3}$/.test(value.itemid) &&
+    typeof value.item_id === 'string' &&
+    value.item_id.trim().length > 0 &&
+    value.item_id === value.itemid.toUpperCase() &&
+    typeof value.item_name === 'string' &&
+    value.item_name.trim().length > 0 &&
+    isCategoryId(value.category_id) &&
+    typeof value.description === 'string' &&
+    value.description.trim().length > 0 &&
+    typeof value.usage_precautions === 'string' &&
+    value.usage_precautions.trim().length > 0 &&
+    isItemCondition(value.condition) &&
+    typeof value.daily_price === 'number' &&
+    Number.isSafeInteger(value.daily_price) &&
+    value.daily_price >= 0 &&
+    Number.isSafeInteger(value.daily_price * 30) &&
+    typeof value.image_url === 'string' &&
+    value.image_url.trim().length > 0
+  )
+}
+
+function isItemCollection(value: unknown): value is ItemCollection {
+  return (
+    isRecord(value) &&
+    Object.keys(value).length === 1 &&
+    Array.isArray(value.items) &&
+    value.items.every(isItemRecord)
+  )
+}
+
+export async function loadItems(signal?: AbortSignal): Promise<ItemRecord[]> {
+  const response = await fetch(`${import.meta.env.BASE_URL}data/items.json`, {
+    signal,
+  })
+
+  if (!response.ok) {
+    throw new Error(`물품 데이터 요청 실패 (${response.status})`)
+  }
+
+  const collection: unknown = await response.json()
+  if (!isItemCollection(collection)) {
+    throw new Error('물품 데이터 형식이 올바르지 않습니다.')
+  }
+
+  const items = collection.items
+  const itemIds = new Set(items.map((item) => item.itemid))
+  if (itemIds.size !== items.length) {
+    throw new Error('물품 데이터에 중복된 itemid가 있습니다.')
+  }
+
+  return items
+}
+
+export const formatPrice = (price: number) =>
+  `${price.toLocaleString('ko-KR')}원`
+
+const distanceTestData: Partial<Record<string, number>> = {
+  'item-001': 0.35,
+  'item-002': 2.5,
+  'item-003': 1.6,
+}
+
+export function withDistanceTestData(items: ItemRecord[]): BrowsableItem[] {
+  return items.map((item) => ({
+    ...item,
+    distanceKm: distanceTestData[item.itemid],
+  }))
+}
+
+export const formatDistance = (distanceKm: number) =>
+  distanceKm < 1
+    ? `${Math.round(distanceKm * 1000)}m`
+    : `${Number.isInteger(distanceKm) ? distanceKm : distanceKm.toFixed(1)}km`
