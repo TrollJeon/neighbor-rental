@@ -1,0 +1,32 @@
+:root {
+  --color-brand: #2d6a4f;
+  --color-secondary: #2563eb;
+  --color-background: #f5f1e8;
+  --color-text: #1f2937;
+  --color-border: #e5e7eb;
+
+  font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  color: var(--color-text);
+  background: var(--color-background);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+button,
+a {
+  font: inherit;
+}
