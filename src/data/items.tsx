@@ -38,10 +38,10 @@ export function isItemRecord(value: unknown): value is ItemRecord {
     keys.length === itemFields.length &&
     itemFields.every((field) => keys.includes(field)) &&
     typeof value.itemid === 'string' &&
-    /^item-\d{3}$/.test(value.itemid) &&
+    value.itemid.trim().length > 0 &&
     typeof value.item_id === 'string' &&
     value.item_id.trim().length > 0 &&
-    value.item_id === value.itemid.toUpperCase() &&
+    value.itemid === value.item_id.toLowerCase() &&
     typeof value.item_name === 'string' &&
     value.item_name.trim().length > 0 &&
     isCategoryId(value.category_id) &&
@@ -88,7 +88,63 @@ export async function loadItems(signal?: AbortSignal): Promise<ItemRecord[]> {
     throw new Error('물품 데이터에 중복된 itemid가 있습니다.')
   }
 
-  return items
+  const { supabaseClient } = await import('../lib/supabseClient')
+  const query = supabaseClient
+    .from('rental_items')
+    .select(
+      'item_id,item_name,category_id,description,condition,daily_price,image_url',
+    )
+    .order('created_at', { ascending: false })
+  const { data, error } = await (
+    signal ? query.abortSignal(signal) : query
+  )
+
+  if (error) throw error
+  if (!data) throw new Error('Supabase 물품 데이터가 비어 있습니다.')
+
+  const databaseItems = data.map((row, index) => {
+    if (
+      !isRecord(row) ||
+      typeof row.item_id !== 'string' ||
+      row.item_id.trim().length === 0 ||
+      typeof row.item_name !== 'string' ||
+      row.item_name.trim().length === 0 ||
+      !isCategoryId(row.category_id) ||
+      typeof row.description !== 'string' ||
+      typeof row.condition !== 'string' ||
+      !isItemCondition(row.condition) ||
+      typeof row.daily_price !== 'number' ||
+      !Number.isInteger(row.daily_price) ||
+      row.daily_price < 1 ||
+      row.daily_price > 2147483647 ||
+      typeof row.image_url !== 'string' ||
+      row.image_url.trim().length === 0
+    ) {
+      throw new Error(`rental_items의 ${index + 1}번째 물품 데이터가 올바르지 않습니다.`)
+    }
+
+    return {
+      itemid: row.item_id.toLowerCase(),
+      item_id: row.item_id,
+      item_name: row.item_name,
+      category_id: row.category_id,
+      description: row.description,
+      usage_precautions: '',
+      condition: row.condition,
+      daily_price: row.daily_price,
+      image_url: row.image_url,
+    }
+  })
+
+  const databaseItemIds = new Set(
+    databaseItems.map((item) => item.item_id.toLowerCase()),
+  )
+  return [
+    ...databaseItems,
+    ...items.filter(
+      (item) => !databaseItemIds.has(item.item_id.toLowerCase()),
+    ),
+  ]
 }
 
 export const formatPrice = (price: number) =>

@@ -95,13 +95,15 @@ function ItemCoreInformation({
         <h2 id="item-description-heading">물품 설명</h2>
         <p className="item-detail-description">{item.description}</p>
       </section>
-      <section
-        className="item-detail-precautions"
-        aria-labelledby="item-precautions-heading"
-      >
-        <h2 id="item-precautions-heading">사용 시 주의사항</h2>
-        <p>{item.usage_precautions}</p>
-      </section>
+      {item.usage_precautions && (
+        <section
+          className="item-detail-precautions"
+          aria-labelledby="item-precautions-heading"
+        >
+          <h2 id="item-precautions-heading">사용 시 주의사항</h2>
+          <p>{item.usage_precautions}</p>
+        </section>
+      )}
 
       <div className="item-detail-daily-price">
         <span>일일 대여료</span>

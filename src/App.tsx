@@ -16,6 +16,7 @@ import RecommendedItemsSection from './components/RecommendedItemsSection'
 import DataStateNotice from './components/DataStateNotice'
 import AuthPage from './components/AuthPage'
 import WishlistPage from './components/WishlistPage'
+import NewItemPage from './components/NewItemPage'
 import { AuthProvider } from './contexts/AuthContext'
 import { loadItems, withDistanceTestData } from './data/items'
 import { useWishlist } from './hooks/useWishlist'
@@ -59,6 +60,7 @@ function initialMaxDistance() {
 }
 
 function HomePage({ status, items, onRetry }: PageDataProps) {
+  const location = useLocation()
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery)
   const [selectedCategory, setSelectedCategory] =
     useState<CategoryFilter>(initialCategory)
@@ -95,6 +97,14 @@ function HomePage({ status, items, onRetry }: PageDataProps) {
   }, [searchQuery, selectedCategory, maxDistance])
 
   const browsableItems = withDistanceTestData(items)
+  const locationState: unknown = location.state
+  const registrationSuccess =
+    typeof locationState === 'object' &&
+    locationState !== null &&
+    'registrationSuccess' in locationState &&
+    typeof locationState.registrationSuccess === 'string'
+      ? locationState.registrationSuccess
+      : null
   const normalizedSearchQuery = searchQuery.trim().toLocaleLowerCase()
   const filteredItems = browsableItems.filter(
     (item) =>
@@ -117,6 +127,11 @@ function HomePage({ status, items, onRetry }: PageDataProps) {
   return (
     <main>
       <HeroSection />
+      {registrationSuccess && (
+        <p className="registration-success" role="status">
+          {registrationSuccess}
+        </p>
+      )}
       {status !== 'success' ? (
         <section className="item-search-section">
           <div className="item-search-content">
@@ -240,6 +255,10 @@ function App() {
                 onRemoveFromWishlist={removeWishlistItem}
               />
             }
+          />
+          <Route
+            path="/items/new"
+            element={<NewItemPage onItemCreated={retryLoading} />}
           />
           <Route
             path="/wishlist"
