@@ -25,13 +25,13 @@ const databaseItem = {
   image_url: '/images/db-tool.jpg',
 }
 
-function installItemsFetch() {
+function installItemsFetch(items = fixtureItems) {
   vi.stubGlobal(
     'fetch',
     vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      json: async () => ({ items: fixtureItems }),
+      json: async () => ({ items }),
     }),
   )
 }
@@ -48,6 +48,36 @@ describe('홈 목록 검색과 거리 조건', () => {
     resetSupabaseMock()
     installItemsFetch()
     setDatabaseItems()
+  })
+
+  it('[CI-RECOMMENDED-001] 추천 물품은 상위 8개로 제한하고 전체 목록은 유지한다', async () => {
+    const recommendationItems = Array.from({ length: 10 }, (_, index) => ({
+      ...fixtureItems[0],
+      itemid: `recommended-${index + 1}`,
+      item_id: `RECOMMENDED-${index + 1}`,
+      item_name: `추천 품목 ${index + 1}`,
+    }))
+    installItemsFetch(recommendationItems)
+    render(<App />)
+
+    const recommendedSection = await screen.findByRole('region', {
+      name: '추천 물품',
+    })
+    expect(within(recommendedSection).getAllByRole('link')).toHaveLength(8)
+    expect(
+      within(recommendedSection).getByRole('heading', {
+        name: '추천 품목 8',
+      }),
+    ).toBeVisible()
+    expect(
+      within(recommendedSection).queryByRole('heading', {
+        name: '추천 품목 9',
+      }),
+    ).toBeNull()
+
+    const itemList = screen.getByRole('region', { name: '물품 목록' })
+    expect(within(itemList).getByRole('link', { name: /추천 품목 9/ })).toBeVisible()
+    expect(within(itemList).getAllByRole('link')).toHaveLength(10)
   })
 
   it('[CI-LIST-001][TC-LIST-001~006,008] 검색·카테고리·초기화 및 빈 결과를 처리한다', async () => {
