@@ -43,11 +43,22 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Validate deployment secrets
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          SWA_TOKEN: ${{ secrets.SWA_TOKEN }}
+        run: |
+          test -n "$VITE_SUPABASE_URL" || { echo "::error::Missing GitHub secret VITE_SUPABASE_URL"; exit 1; }
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Missing GitHub secret VITE_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
+          test -n "$SWA_TOKEN" || { echo "::error::Missing GitHub secret SWA_TOKEN"; exit 1; }
+
       - name: Build production assets
         run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
