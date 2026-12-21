@@ -59,7 +59,9 @@ export function resetSupabaseMock() {
   supabaseClientMock.from
     .mockReset()
     .mockImplementation(() => createQueryMock({ data: [], error: null }))
-  supabaseClientMock.rpc.mockReset().mockResolvedValue({ error: null })
+  supabaseClientMock.rpc
+    .mockReset()
+    .mockResolvedValue({ data: [], error: null })
   supabaseClientMock.storage.from.mockReset().mockImplementation(() => ({
     upload: vi.fn().mockResolvedValue({ error: null }),
     getPublicUrl: vi.fn(() => ({

@@ -15,6 +15,7 @@ import {
 
 type ItemCoreInformationProps = {
   item: ItemRecord
+  currentUserId?: string | null
   rentalStatus: RentalStatus
   isWishlisted: boolean
   rentalPeriod?: RentalPeriod
@@ -26,6 +27,7 @@ type ItemCoreInformationProps = {
 
 function ItemCoreInformation({
   item,
+  currentUserId = null,
   rentalStatus,
   isWishlisted,
   rentalPeriod: savedRentalPeriod,
@@ -34,6 +36,7 @@ function ItemCoreInformation({
   onSaveRentalPeriod,
   onRemoveFromWishlist,
 }: ItemCoreInformationProps) {
+  const isOwner = Boolean(currentUserId && item.owner_id === currentUserId)
   const [rentalPeriod, setRentalPeriod] = useState<RentalPeriod>(() => {
     if (savedRentalPeriod) return savedRentalPeriod
     const today = getLocalDateString()
@@ -160,26 +163,27 @@ function ItemCoreInformation({
         )}
       </div>
 
-      <div className="item-detail-actions">
-        <button
-          className={`wishlist-add-button${isWishlisted ? ' is-added' : ''}`}
-          type="button"
-          disabled={!isWishlisted && !hasValidPeriod}
-          onClick={() =>
-            isWishlisted
-              ? onRemoveFromWishlist()
-              : hasValidPeriod &&
-                onAddToWishlist(rentalPeriod)
-          }
-        >
-          {isWishlisted ? '희망 목록에서 제거' : '희망 목록 추가'}
-        </button>
-        {storageLimited && (
-          <p className="storage-warning" role="status">
-            저장소 제한으로 새로고침 시 유지되지 않습니다
-          </p>
-        )}
-      </div>
+      {!isOwner && (
+        <div className="item-detail-actions">
+          <button
+            className={`wishlist-add-button${isWishlisted ? ' is-added' : ''}`}
+            type="button"
+            disabled={!isWishlisted && !hasValidPeriod}
+            onClick={() =>
+              isWishlisted
+                ? onRemoveFromWishlist()
+                : hasValidPeriod && onAddToWishlist(rentalPeriod)
+            }
+          >
+            {isWishlisted ? '희망 목록에서 제거' : '희망 목록 추가'}
+          </button>
+          {storageLimited && (
+            <p className="storage-warning" role="status">
+              저장소 제한으로 새로고침 시 유지되지 않습니다
+            </p>
+          )}
+        </div>
+      )}
     </section>
   )
 }

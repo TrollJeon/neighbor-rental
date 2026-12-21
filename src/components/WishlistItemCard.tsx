@@ -11,6 +11,7 @@ import ItemImage from './ItemImage'
 
 type WishlistItemCardProps = {
   item: ItemRecord
+  isRented: boolean
   rentalPeriod?: RentalPeriod
   authLoading: boolean
   isProcessing: boolean
@@ -22,6 +23,7 @@ type WishlistItemCardProps = {
 
 function WishlistItemCard({
   item,
+  isRented,
   rentalPeriod,
   authLoading,
   isProcessing,
@@ -77,6 +79,11 @@ function WishlistItemCard({
           <span>예상 대여료</span>
           <strong>{rentalPrice}</strong>
         </div>
+        {isRented && (
+          <p className="wishlist-rented-notice" role="status">
+            대여중 · 반납 후 다시 신청할 수 있습니다.
+          </p>
+        )}
         {rentalDays === null && (
           <p className="rental-days-error" role="alert">
             대여 기간이 올바르지 않습니다. 1~30일 범위로 다시 설정해 주세요.
@@ -99,10 +106,14 @@ function WishlistItemCard({
           className="wishlist-rent-button"
           type="button"
           aria-label={`${item.item_name} 대여 신청`}
-          disabled={authLoading || isProcessing || rentalDays === null}
+          disabled={
+            authLoading || isProcessing || rentalDays === null || isRented
+          }
           onClick={() => onRequestRental(effectiveRentalPeriod)}
         >
-          {authLoading
+          {isRented
+            ? '대여중'
+            : authLoading
             ? '로그인 확인 중...'
             : isProcessing
               ? '신청 처리 중...'

@@ -198,6 +198,30 @@ describe('희망 목록 화면', () => {
     expect(supabaseClientMock.from).not.toHaveBeenCalled()
   })
 
+  it('신청 직전 RPC에서 활성 대여가 확인되면 중복 대여를 막는다', async () => {
+    const user = userEvent.setup()
+    const insert = vi.fn().mockResolvedValue({ error: null })
+    supabaseClientMock.auth.getSession.mockResolvedValue({
+      data: { session: testSession },
+      error: null,
+    })
+    supabaseClientMock.from.mockReturnValue({ insert })
+    supabaseClientMock.rpc.mockResolvedValue({
+      data: [{ item_id: 'ITEM-001' }],
+      error: null,
+    })
+    renderWishlistPage()
+
+    await user.click(
+      await screen.findByRole('button', { name: '전동드릴 대여 신청' }),
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '현재 다른 사용자가 대여 중인 물품입니다.',
+    )
+    expect(insert).not.toHaveBeenCalled()
+  })
+
   it('[CI-WISH-RENTAL-003] 저장 실패 시 희망 목록을 유지하고 재시도할 수 있다', async () => {
     const user = userEvent.setup()
     const insert = vi.fn().mockResolvedValue({
