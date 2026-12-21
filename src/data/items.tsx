@@ -35,8 +35,11 @@ export function isItemRecord(value: unknown): value is ItemRecord {
 
   const keys = Object.keys(value)
   return (
-    keys.length === itemFields.length &&
+    (keys.length === itemFields.length ||
+      (keys.length === itemFields.length + 1 && keys.includes('owner_id'))) &&
     itemFields.every((field) => keys.includes(field)) &&
+    (!keys.includes('owner_id') ||
+      (typeof value.owner_id === 'string' && value.owner_id.trim().length > 0)) &&
     typeof value.itemid === 'string' &&
     value.itemid.trim().length > 0 &&
     typeof value.item_id === 'string' &&
@@ -90,9 +93,9 @@ export async function loadItems(signal?: AbortSignal): Promise<ItemRecord[]> {
 
   const { supabaseClient } = await import('../lib/supabseClient')
   const query = supabaseClient
-    .from('rental_items')
+    .from('lab_items')
     .select(
-      'item_id,item_name,category_id,description,condition,daily_price,image_url',
+      'id,owner_id,item_name,category,condition,daily_price,description,image_url,created_at',
     )
     .order('created_at', { ascending: false })
   const { data, error } = await (
@@ -105,11 +108,13 @@ export async function loadItems(signal?: AbortSignal): Promise<ItemRecord[]> {
   const databaseItems = data.map((row, index) => {
     if (
       !isRecord(row) ||
-      typeof row.item_id !== 'string' ||
-      row.item_id.trim().length === 0 ||
+      typeof row.id !== 'string' ||
+      row.id.trim().length === 0 ||
+      typeof row.owner_id !== 'string' ||
+      row.owner_id.trim().length === 0 ||
       typeof row.item_name !== 'string' ||
       row.item_name.trim().length === 0 ||
-      !isCategoryId(row.category_id) ||
+      !isCategoryId(row.category) ||
       typeof row.description !== 'string' ||
       typeof row.condition !== 'string' ||
       !isItemCondition(row.condition) ||
@@ -118,16 +123,19 @@ export async function loadItems(signal?: AbortSignal): Promise<ItemRecord[]> {
       row.daily_price < 1 ||
       row.daily_price > 2147483647 ||
       typeof row.image_url !== 'string' ||
-      row.image_url.trim().length === 0
+      row.image_url.trim().length === 0 ||
+      typeof row.created_at !== 'string' ||
+      !Number.isFinite(Date.parse(row.created_at))
     ) {
-      throw new Error(`rental_items의 ${index + 1}번째 물품 데이터가 올바르지 않습니다.`)
+      throw new Error(`lab_items의 ${index + 1}번째 물품 데이터가 올바르지 않습니다.`)
     }
 
     return {
-      itemid: row.item_id.toLowerCase(),
-      item_id: row.item_id,
+      itemid: row.id.toLowerCase(),
+      item_id: row.id,
+      owner_id: row.owner_id,
       item_name: row.item_name,
-      category_id: row.category_id,
+      category_id: row.category,
       description: row.description,
       usage_precautions: '',
       condition: row.condition,

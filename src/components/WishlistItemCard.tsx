@@ -1,29 +1,54 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { ItemRecord, RentalPeriod } from '../types/item'
 import { formatPrice } from '../data/items'
-import { formatRentalPeriod, getRentalDays } from '../utils/rentalDays'
+import {
+  formatRentalPeriod,
+  getLocalDateString,
+  getRentalDays,
+} from '../utils/rentalDays'
 import ItemImage from './ItemImage'
 
 type WishlistItemCardProps = {
   item: ItemRecord
   rentalPeriod?: RentalPeriod
+  authLoading: boolean
+  isProcessing: boolean
+  loginRequired: boolean
+  errorMessage: string | null
+  onRequestRental: (rentalPeriod: RentalPeriod) => void
   onRemove: () => void
 }
 
 function WishlistItemCard({
   item,
   rentalPeriod,
+  authLoading,
+  isProcessing,
+  loginRequired,
+  errorMessage,
+  onRequestRental,
   onRemove,
 }: WishlistItemCardProps) {
-  const rentalDays = rentalPeriod
-    ? getRentalDays(rentalPeriod.startDate, rentalPeriod.endDate)
-    : null
-  const formattedPeriod = rentalPeriod
-    ? formatRentalPeriod(rentalPeriod.startDate, rentalPeriod.endDate)
-    : null
+  const [today] = useState(getLocalDateString)
+  const effectiveRentalPeriod = rentalPeriod ?? {
+    startDate: today,
+    endDate: today,
+  }
+  const rentalDays = getRentalDays(
+    effectiveRentalPeriod.startDate,
+    effectiveRentalPeriod.endDate,
+  )
+  const formattedPeriod =
+    rentalDays === null
+      ? null
+      : formatRentalPeriod(
+          effectiveRentalPeriod.startDate,
+          effectiveRentalPeriod.endDate,
+        )
   const rentalPrice =
     rentalDays === null
-      ? `${formatPrice(item.daily_price)} / 일`
+      ? '기간 확인 필요'
       : formatPrice(item.daily_price * rentalDays)
 
   return (
@@ -43,15 +68,50 @@ function WishlistItemCard({
       <div className="wishlist-rental-summary">
         <div>
           <span>대여 기간</span>
-          <strong>{formattedPeriod ?? '기간 미설정'}</strong>
+          <strong>
+            {formattedPeriod ?? '기간 오류'}
+            {rentalDays !== null && ` (${rentalDays}일)`}
+          </strong>
         </div>
         <div>
-          <span>대여료</span>
+          <span>예상 대여료</span>
           <strong>{rentalPrice}</strong>
         </div>
+        {rentalDays === null && (
+          <p className="rental-days-error" role="alert">
+            대여 기간이 올바르지 않습니다. 1~30일 범위로 다시 설정해 주세요.
+          </p>
+        )}
+        {loginRequired && (
+          <p className="rental-request-notice" role="alert">
+            로그인 후 대여 신청할 수 있습니다.{' '}
+            <Link to="/login" state={{ from: '/wishlist' }}>
+              로그인하기
+            </Link>
+          </p>
+        )}
+        {errorMessage && (
+          <p className="rental-request-error" role="alert">
+            {errorMessage}
+          </p>
+        )}
+        <button
+          className="wishlist-rent-button"
+          type="button"
+          aria-label={`${item.item_name} 대여 신청`}
+          disabled={authLoading || isProcessing || rentalDays === null}
+          onClick={() => onRequestRental(effectiveRentalPeriod)}
+        >
+          {authLoading
+            ? '로그인 확인 중...'
+            : isProcessing
+              ? '신청 처리 중...'
+              : '대여 신청'}
+        </button>
         <button
           className="wishlist-remove-button"
           type="button"
+          disabled={isProcessing}
           onClick={onRemove}
           aria-label={`${item.item_name} 희망 목록에서 제거`}
         >

@@ -2,8 +2,22 @@ import { useSyncExternalStore } from 'react'
 import type { ItemRecord, RentalPeriod } from '../types/item'
 import { getRentalDays } from '../utils/rentalDays'
 
-const WISHLIST_STORAGE_KEY = 'gakkai_wishlist'
-const RENTAL_PERIOD_STORAGE_KEY = 'gakkai_rental_periods'
+const LEGACY_WISHLIST_STORAGE_KEY = 'gakkai_wishlist'
+const LEGACY_RENTAL_PERIOD_STORAGE_KEY = 'gakkai_rental_periods'
+
+function getScopeKeys(userId: string | null) {
+  if (!userId) {
+    return {
+      wishlist: LEGACY_WISHLIST_STORAGE_KEY,
+      rentalPeriods: LEGACY_RENTAL_PERIOD_STORAGE_KEY,
+    }
+  }
+
+  return {
+    wishlist: `gakkai_wishlist:${encodeURIComponent(userId)}`,
+    rentalPeriods: `gakkai_rental_periods:${encodeURIComponent(userId)}`,
+  }
+}
 
 type RentalPeriodMap = Record<string, RentalPeriod>
 
@@ -24,6 +38,7 @@ const serverSnapshot: WishlistSnapshot = {
   storageLimited: false,
 }
 let isInitialized = false
+let initializedUserId: string | null | undefined
 const listeners = new Set<() => void>()
 
 function notifyListeners() {
@@ -43,19 +58,22 @@ function isRentalPeriod(value: unknown): value is RentalPeriod {
   )
 }
 
-function writeWishlist(ids: string[]) {
+function writeWishlist(ids: string[], storageKeys: ReturnType<typeof getScopeKeys>) {
   try {
-    window.localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(ids))
+    window.localStorage.setItem(storageKeys.wishlist, JSON.stringify(ids))
     return false
   } catch {
     return true
   }
 }
 
-function writeRentalPeriods(periods: RentalPeriodMap) {
+function writeRentalPeriods(
+  periods: RentalPeriodMap,
+  storageKeys: ReturnType<typeof getScopeKeys>,
+) {
   try {
     window.localStorage.setItem(
-      RENTAL_PERIOD_STORAGE_KEY,
+      storageKeys.rentalPeriods,
       JSON.stringify(periods),
     )
     return false
@@ -64,9 +82,13 @@ function writeRentalPeriods(periods: RentalPeriodMap) {
   }
 }
 
-function persistSnapshot(ids: string[], rentalPeriods: RentalPeriodMap) {
-  const wishlistWriteFailed = writeWishlist(ids)
-  const rentalPeriodsWriteFailed = writeRentalPeriods(rentalPeriods)
+function persistSnapshot(
+  ids: string[],
+  rentalPeriods: RentalPeriodMap,
+  storageKeys: ReturnType<typeof getScopeKeys>,
+) {
+  const wishlistWriteFailed = writeWishlist(ids, storageKeys)
+  const rentalPeriodsWriteFailed = writeRentalPeriods(rentalPeriods, storageKeys)
   return wishlistWriteFailed || rentalPeriodsWriteFailed
 }
 
@@ -120,15 +142,17 @@ function parseRentalPeriods(value: string | null, ids: string[]) {
   }
 }
 
-function initializeWishlist() {
-  if (isInitialized) return
+function initializeWishlist(userId: string | null) {
+  if (isInitialized && initializedUserId === userId) return
   isInitialized = true
+  initializedUserId = userId
+  const storageKeys = getScopeKeys(userId)
 
   let storedWishlist: string | null
   let storedRentalPeriods: string | null
   try {
-    storedWishlist = window.localStorage.getItem(WISHLIST_STORAGE_KEY)
-    storedRentalPeriods = window.localStorage.getItem(RENTAL_PERIOD_STORAGE_KEY)
+    storedWishlist = window.localStorage.getItem(storageKeys.wishlist)
+    storedRentalPeriods = window.localStorage.getItem(storageKeys.rentalPeriods)
   } catch {
     snapshot = { ids: [], rentalPeriods: {}, storageLimited: true }
     return
@@ -144,24 +168,27 @@ function initializeWishlist() {
   const normalizedRentalPeriods = JSON.stringify(rentalPeriods)
   const shouldRepairWishlist =
     parsedWishlist.corrupted ||
-    (storedWishlist !== null && normalizedWishlist !== storedWishlist)
+    (storedWishlist !== null && normalizedWishlist !== storedWishlist) ||
+    (userId !== null && storedWishlist === null)
   const shouldRepairRentalPeriods =
     parsedRentalPeriods.corrupted ||
     (storedRentalPeriods !== null &&
-      normalizedRentalPeriods !== storedRentalPeriods)
+      normalizedRentalPeriods !== storedRentalPeriods) ||
+    (userId !== null && storedRentalPeriods === null)
 
   let storageLimited = false
-  if (shouldRepairWishlist) storageLimited = writeWishlist(ids)
+  if (shouldRepairWishlist) storageLimited = writeWishlist(ids, storageKeys)
   if (shouldRepairRentalPeriods) {
-    storageLimited = writeRentalPeriods(rentalPeriods) || storageLimited
+    storageLimited =
+      writeRentalPeriods(rentalPeriods, storageKeys) || storageLimited
   }
 
   snapshot = { ids, rentalPeriods, storageLimited }
 }
 
-function subscribe(listener: () => void) {
+function subscribeForUser(userId: string | null, listener: () => void) {
   listeners.add(listener)
-  initializeWishlist()
+  initializeWishlist(userId)
   listener()
   return () => listeners.delete(listener)
 }
@@ -178,6 +205,7 @@ function addWishlistItem(
   itemId: string,
   availableItems: readonly ItemRecord[],
   rentalPeriod: RentalPeriod,
+  userId: string | null,
 ) {
   if (
     !availableItems.some((item) => item.itemid === itemId) ||
@@ -192,7 +220,7 @@ function addWishlistItem(
   snapshot = {
     ids,
     rentalPeriods,
-    storageLimited: persistSnapshot(ids, rentalPeriods),
+    storageLimited: persistSnapshot(ids, rentalPeriods, getScopeKeys(userId)),
   }
   notifyListeners()
 }
@@ -200,6 +228,7 @@ function addWishlistItem(
 function setWishlistRentalPeriod(
   itemId: string,
   rentalPeriod: RentalPeriod | null,
+  userId: string | null,
 ) {
   if (!snapshot.ids.includes(itemId)) return
 
@@ -216,12 +245,16 @@ function setWishlistRentalPeriod(
   snapshot = {
     ...snapshot,
     rentalPeriods,
-    storageLimited: persistSnapshot(snapshot.ids, rentalPeriods),
+    storageLimited: persistSnapshot(
+      snapshot.ids,
+      rentalPeriods,
+      getScopeKeys(userId),
+    ),
   }
   notifyListeners()
 }
 
-function removeWishlistItem(itemId: string) {
+function removeWishlistItem(itemId: string, userId: string | null) {
   if (!snapshot.ids.includes(itemId)) return
 
   const ids = snapshot.ids.filter((savedItemId) => savedItemId !== itemId)
@@ -230,14 +263,14 @@ function removeWishlistItem(itemId: string) {
   snapshot = {
     ids,
     rentalPeriods,
-    storageLimited: persistSnapshot(ids, rentalPeriods),
+    storageLimited: persistSnapshot(ids, rentalPeriods, getScopeKeys(userId)),
   }
   notifyListeners()
 }
 
-export function useWishlist() {
+export function useWishlist(userId: string | null = null) {
   const wishlist = useSyncExternalStore(
-    subscribe,
+    (listener) => subscribeForUser(userId, listener),
     getSnapshot,
     getServerSnapshot,
   )
@@ -246,8 +279,16 @@ export function useWishlist() {
     wishlistIds: wishlist.ids,
     rentalPeriods: wishlist.rentalPeriods,
     storageLimited: wishlist.storageLimited,
-    addWishlistItem,
-    setWishlistRentalPeriod,
-    removeWishlistItem,
+    addWishlistItem: (
+      itemId: string,
+      availableItems: readonly ItemRecord[],
+      rentalPeriod: RentalPeriod,
+    ) => addWishlistItem(itemId, availableItems, rentalPeriod, userId),
+    setWishlistRentalPeriod: (
+      itemId: string,
+      rentalPeriod: RentalPeriod | null,
+    ) => setWishlistRentalPeriod(itemId, rentalPeriod, userId),
+    removeWishlistItem: (itemId: string) =>
+      removeWishlistItem(itemId, userId),
   }
 }

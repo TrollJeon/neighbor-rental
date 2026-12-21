@@ -68,4 +68,26 @@ describe('희망 목록 저장소', () => {
     expect(result.current.wishlistIds).toEqual(['item-001'])
     expect(result.current.storageLimited).toBe(true)
   })
+
+  it('로그인 계정별 희망 목록을 분리한다', async () => {
+    vi.resetModules()
+    const { useWishlist } = await import('../../src/hooks/useWishlist')
+    const first = renderHook(
+      ({ userId }: { userId: string }) => useWishlist(userId),
+      { initialProps: { userId: 'a-user' } },
+    )
+    const period = { startDate: '2026-12-18', endDate: '2026-12-18' }
+
+    act(() => {
+      first.result.current.addWishlistItem('item-001', fixtureItems, period)
+    })
+    expect(first.result.current.wishlistIds).toEqual(['item-001'])
+    expect(window.localStorage.getItem('gakkai_wishlist:a-user')).toBe(
+      '["item-001"]',
+    )
+
+    first.rerender({ userId: 'b-user' })
+    expect(first.result.current.wishlistIds).toEqual([])
+    expect(window.localStorage.getItem('gakkai_wishlist:b-user')).toBe('[]')
+  })
 })

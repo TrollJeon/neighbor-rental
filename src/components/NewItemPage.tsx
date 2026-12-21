@@ -166,26 +166,20 @@ function NewItemPage({ onItemCreated }: { onItemCreated: () => void }) {
       const { data } = supabaseClient.storage
         .from(storageBucket)
         .getPublicUrl(path)
-      const randomSuffix = crypto
-        .randomUUID()
-        .replace(/-/g, '')
-        .slice(0, 8)
-        .toUpperCase()
       const { error: insertError } = await supabaseClient
-        .from('rental_items')
+        .from('lab_items')
         .insert({
-          item_id: `ITEM-${Date.now()}-${randomSuffix}`,
+          owner_id: session.user.id,
           item_name: itemName.trim(),
-          category_id: categoryId,
+          category: categoryId,
           description: description.trim(),
           condition,
           daily_price: Number(dailyPrice),
           image_url: data.publicUrl,
-          user_id: session.user.id,
         })
 
       if (insertError) {
-        console.error('rental_items 물품 저장 실패:', insertError)
+        console.error('lab_items 물품 저장 실패:', insertError)
         const removed = await cleanupUpload()
         uploadedPath = null
         cleanupUpload = null

@@ -41,6 +41,7 @@ export type RentalPeriod = {
 export type ItemRecord = {
   itemid: string
   item_id: string
+  owner_id?: string
   item_name: string
   category_id: CategoryId
   description: string

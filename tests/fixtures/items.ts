@@ -4,6 +4,7 @@ export const fixtureItems: ItemRecord[] = [
   {
     itemid: 'item-001',
     item_id: 'ITEM-001',
+    owner_id: 'user-002',
     item_name: '전동드릴',
     category_id: 'TOOL',
     description: '가정용 전동드릴',
@@ -15,6 +16,7 @@ export const fixtureItems: ItemRecord[] = [
   {
     itemid: 'item-002',
     item_id: 'ITEM-002',
+    owner_id: 'user-003',
     item_name: '캠핑 의자',
     category_id: 'CAMPING',
     description: '접이식 캠핑 의자',
@@ -26,6 +28,7 @@ export const fixtureItems: ItemRecord[] = [
   {
     itemid: 'item-003',
     item_id: 'ITEM-003',
+    owner_id: 'user-004',
     item_name: '스팀 청소기',
     category_id: 'HOME',
     description: '가정용 스팀 청소기',

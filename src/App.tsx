@@ -16,10 +16,13 @@ import RecommendedItemsSection from './components/RecommendedItemsSection'
 import DataStateNotice from './components/DataStateNotice'
 import AuthPage from './components/AuthPage'
 import WishlistPage from './components/WishlistPage'
+import RentalsPage from './components/RentalsPage'
+import RentalReviewPage from './components/RentalReviewPage'
 import NewItemPage from './components/NewItemPage'
 import { AuthProvider } from './contexts/AuthContext'
 import { loadItems, withDistanceTestData } from './data/items'
 import { useWishlist } from './hooks/useWishlist'
+import { useAuth } from './hooks/useAuth'
 import {
   distanceOptions,
   itemCategories,
@@ -184,10 +187,12 @@ function ScrollToHash({ status }: { status: LoadStatus }) {
   return null
 }
 
-function App() {
+function AppContent() {
   const [items, setItems] = useState<ItemRecord[]>([])
   const [status, setStatus] = useState<LoadStatus>('loading')
   const [retryCount, setRetryCount] = useState(0)
+  const { session } = useAuth()
+  const userId = session?.user.id ?? null
   const {
     wishlistIds,
     rentalPeriods,
@@ -195,7 +200,7 @@ function App() {
     addWishlistItem,
     setWishlistRentalPeriod,
     removeWishlistItem,
-  } = useWishlist()
+  } = useWishlist(userId)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -219,13 +224,18 @@ function App() {
     setStatus('loading')
     setRetryCount((count) => count + 1)
   }
+  const visibleWishlistIds =
+    status === 'success'
+      ? wishlistIds.filter((itemId) =>
+          items.some((item) => item.itemid === itemId),
+        )
+      : wishlistIds
 
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <ScrollToHash status={status} />
-        <Header wishlistCount={wishlistIds.length} />
-        <Routes>
+    <>
+      <ScrollToHash status={status} />
+      <Header wishlistCount={visibleWishlistIds.length} />
+      <Routes>
           <Route
             path="/"
             element={
@@ -243,7 +253,7 @@ function App() {
                 status={status}
                 items={items}
                 onRetry={retryLoading}
-                wishlistIds={wishlistIds}
+                wishlistIds={visibleWishlistIds}
                 rentalPeriods={rentalPeriods}
                 storageLimited={storageLimited}
                 onAddToWishlist={(itemId, rentalPeriod: RentalPeriod) =>
@@ -266,7 +276,7 @@ function App() {
               <WishlistPage
                 status={status}
                 items={items}
-                wishlistIds={wishlistIds}
+                wishlistIds={visibleWishlistIds}
                 rentalPeriods={rentalPeriods}
                 storageLimited={storageLimited}
                 onRemoveFromWishlist={removeWishlistItem}
@@ -274,11 +284,25 @@ function App() {
               />
             }
           />
+          <Route path="/rentals" element={<RentalsPage />} />
+          <Route
+            path="/rentals/:rentalId/review"
+            element={<RentalReviewPage items={items} />}
+          />
           <Route path="/login" element={<AuthPage mode="login" />} />
           <Route path="/signup" element={<AuthPage mode="signup" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-        <Footer />
+      </Routes>
+      <Footer />
+    </>
+  )
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <AppContent />
       </AuthProvider>
     </BrowserRouter>
   )
