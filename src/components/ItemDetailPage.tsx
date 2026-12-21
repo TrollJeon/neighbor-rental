@@ -12,7 +12,7 @@ import ItemImage from './ItemImage'
 type ItemDetailPageProps = {
   status: LoadStatus
   items: ItemRecord[]
-  currentUserId?: string | null
+  currentUserId: string | null
   onRetry: () => void
   wishlistIds: string[]
   storageLimited: boolean

@@ -13,7 +13,10 @@ type MyItemsPageProps = {
 function MyItemsPage({ status, items, onRetry }: MyItemsPageProps) {
   const { session, isLoading } = useAuth()
   const ownedItems = session
-    ? items.filter((item) => item.owner_id === session.user.id)
+    ? items.filter(
+        (item) =>
+          item.owner_id?.toLowerCase() === session.user.id.toLowerCase(),
+      )
     : []
 
   return (

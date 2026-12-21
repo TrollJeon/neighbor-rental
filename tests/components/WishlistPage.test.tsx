@@ -85,6 +85,23 @@ describe('희망 목록 화면', () => {
     expect(screen.getByText('저장한 물품 1개')).toBeVisible()
   })
 
+  it('로그인한 사용자의 물품은 저장되어 있어도 희망 목록에서 숨긴다', async () => {
+    supabaseClientMock.auth.getSession.mockResolvedValue({
+      data: { session: testSession },
+      error: null,
+    })
+    const ownItem = { ...fixtureItems[0], owner_id: 'USER-001' }
+    renderWishlistPage(undefined, [ownItem], [ownItem.itemid])
+
+    expect(await screen.findByText('저장한 물품 0개')).toBeVisible()
+    expect(
+      screen.getByText('아직 희망 목록에 담긴 물품이 없습니다.'),
+    ).toBeVisible()
+    expect(
+      screen.queryByRole('button', { name: /대여 신청/ }),
+    ).not.toBeInTheDocument()
+  })
+
   it('[CI-WISH-004][TC-WISH-001~004,011] 카드·기간·제거·빈 상태·상세 이동을 지원한다', async () => {
     const user = userEvent.setup()
     renderWishlistPage()
@@ -174,26 +191,6 @@ describe('희망 목록 화면', () => {
       screen.getByText(
         '체험용 샘플 물품은 대여 신청할 수 없습니다. 실제 등록된 물품을 선택해 주세요.',
       ),
-    ).toBeVisible()
-    expect(supabaseClientMock.from).not.toHaveBeenCalled()
-  })
-
-  it('본인 등록 물품은 대여 신청을 차단한다', async () => {
-    const user = userEvent.setup()
-    supabaseClientMock.auth.getSession.mockResolvedValue({
-      data: { session: testSession },
-      error: null,
-    })
-    renderWishlistPage(undefined, [
-      { ...fixtureItems[0], owner_id: 'user-001' },
-    ])
-
-    await user.click(
-      await screen.findByRole('button', { name: '전동드릴 대여 신청' }),
-    )
-
-    expect(
-      screen.getByText('본인이 등록한 물품은 대여 신청할 수 없습니다.'),
     ).toBeVisible()
     expect(supabaseClientMock.from).not.toHaveBeenCalled()
   })

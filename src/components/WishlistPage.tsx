@@ -42,7 +42,12 @@ function WishlistPage({
     itemId: string
     message: string
   } | null>(null)
-  const savedItems = items.filter((item) => wishlistIds.includes(item.itemid))
+  const savedItems = items.filter(
+    (item) =>
+      wishlistIds.includes(item.itemid) &&
+      (!session ||
+        item.owner_id?.toLowerCase() !== session.user.id.toLowerCase()),
+  )
 
   const requestRental = async (
     item: ItemRecord,
@@ -66,7 +71,7 @@ function WishlistPage({
       return
     }
 
-    if (item.owner_id === session.user.id) {
+    if (item.owner_id?.toLowerCase() === session.user.id.toLowerCase()) {
       setRequestError({
         itemId: item.itemid,
         message: '본인이 등록한 물품은 대여 신청할 수 없습니다.',

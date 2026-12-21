@@ -37,6 +37,7 @@ import './App.css'
 type PageDataProps = {
   status: LoadStatus
   items: ItemRecord[]
+  currentUserId: string | null
   onRetry: () => void
 }
 
@@ -63,7 +64,12 @@ function initialMaxDistance() {
   return distanceOptions.find((option) => option === distance) ?? '1'
 }
 
-function HomePage({ status, items, onRetry }: PageDataProps) {
+function HomePage({
+  status,
+  items,
+  currentUserId,
+  onRetry,
+}: PageDataProps) {
   const location = useLocation()
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery)
   const [selectedCategory, setSelectedCategory] =
@@ -100,7 +106,14 @@ function HomePage({ status, items, onRetry }: PageDataProps) {
     )
   }, [searchQuery, selectedCategory, maxDistance])
 
-  const browsableItems = withDistanceTestData(items)
+  const browsableItems = withDistanceTestData(
+    currentUserId
+      ? items.filter(
+          (item) =>
+            item.owner_id?.toLowerCase() !== currentUserId.toLowerCase(),
+        )
+      : items,
+  )
   const locationState: unknown = location.state
   const registrationSuccess =
     typeof locationState === 'object' &&
@@ -228,7 +241,12 @@ function AppContent() {
   const visibleWishlistIds =
     status === 'success'
       ? wishlistIds.filter((itemId) =>
-          items.some((item) => item.itemid === itemId),
+          items.some(
+            (item) =>
+              item.itemid === itemId &&
+              (!userId ||
+                item.owner_id?.toLowerCase() !== userId.toLowerCase()),
+          ),
         )
       : wishlistIds
 
@@ -243,6 +261,7 @@ function AppContent() {
               <HomePage
                 status={status}
                 items={items}
+                currentUserId={userId}
                 onRetry={retryLoading}
               />
             }
@@ -253,6 +272,7 @@ function AppContent() {
               <ItemDetailPage
                 status={status}
                 items={items}
+                currentUserId={userId}
                 onRetry={retryLoading}
                 wishlistIds={visibleWishlistIds}
                 rentalPeriods={rentalPeriods}
