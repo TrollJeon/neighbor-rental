@@ -16,13 +16,15 @@ vi.mock('../../src/lib/supabseClient', async () => {
 })
 
 const databaseItem = {
-  item_id: 'ITEM-004',
+  id: '00000000-0000-4000-8000-000000000004',
+  owner_id: 'user-004',
   item_name: 'DB 공구',
-  category_id: 'TOOL',
+  category: 'TOOL',
   description: '거리 정보가 없는 공구',
   condition: '양호',
   daily_price: 1500,
   image_url: '/images/db-tool.jpg',
+  created_at: '2026-12-21T03:00:00.000Z',
 }
 
 function installItemsFetch(items = fixtureItems) {

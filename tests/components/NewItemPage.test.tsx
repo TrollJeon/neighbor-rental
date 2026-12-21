@@ -57,10 +57,11 @@ function selectFile(file: File) {
 }
 
 function resetBrowserFileApis() {
-  vi.stubGlobal('URL', {
+  const NativeURL = globalThis.URL
+  vi.stubGlobal('URL', Object.assign(class extends NativeURL {}, {
     createObjectURL: vi.fn(() => 'blob:preview'),
     revokeObjectURL: vi.fn(),
-  })
+  }))
   vi.stubGlobal('crypto', {
     randomUUID: vi
       .fn()
@@ -133,7 +134,7 @@ describe('물품 등록 화면', () => {
     expect(supabaseClientMock.storage.from).not.toHaveBeenCalled()
   })
 
-  it('[CI-REG-003] 이미지를 Storage에 올리고 rental_items 행을 저장한다', async () => {
+  it('[CI-REG-003] 이미지를 Storage에 올리고 lab_items 행을 저장한다', async () => {
     const user = userEvent.setup()
     const onItemCreated = vi.fn()
     const upload = vi.fn().mockResolvedValue({ error: null })
@@ -156,6 +157,7 @@ describe('물품 등록 화면', () => {
 
     await waitFor(() => expect(insert).toHaveBeenCalledOnce())
     expect(supabaseClientMock.storage.from).toHaveBeenCalledWith('rental-images')
+    expect(supabaseClientMock.from).toHaveBeenCalledWith('lab_items')
     expect(upload).toHaveBeenCalledWith(
       'user-001/123456-upload-uuid.png',
       expect.any(File),
@@ -163,14 +165,13 @@ describe('물품 등록 화면', () => {
     )
     expect(insert).toHaveBeenCalledWith(
       expect.objectContaining({
-        item_id: expect.stringMatching(/^ITEM-123456-ITEMUUID$/),
+        owner_id: 'user-001',
         item_name: '테스트 물품',
-        category_id: 'TOOL',
+        category: 'TOOL',
         condition: '양호',
         daily_price: 1200,
         description: '등록 테스트 설명',
         image_url: 'https://storage.example/item.png',
-        user_id: 'user-001',
       }),
     )
     expect(getPublicUrl).toHaveBeenCalledWith(

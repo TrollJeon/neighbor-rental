@@ -9,6 +9,7 @@ export const supabaseClientMock = {
     signOut: vi.fn(),
   },
   from: vi.fn(),
+  rpc: vi.fn(),
   storage: {
     from: vi.fn(),
   },
@@ -25,8 +26,18 @@ export function createQueryMock(result: {
 
   const builder = {
     select: vi.fn(() => builder),
+    eq: vi.fn(() => builder),
+    in: vi.fn(() => builder),
     order: vi.fn(() => abortablePromise),
     insert: vi.fn(() => abortablePromise),
+    update: vi.fn(() => builder),
+    maybeSingle: vi.fn(() =>
+      promise.then((value) => ({
+        ...value,
+        data: Array.isArray(value.data) ? (value.data[0] ?? null) : value.data,
+      })),
+    ),
+    then: promise.then.bind(promise),
   }
 
   return builder
@@ -48,6 +59,7 @@ export function resetSupabaseMock() {
   supabaseClientMock.from
     .mockReset()
     .mockImplementation(() => createQueryMock({ data: [], error: null }))
+  supabaseClientMock.rpc.mockReset().mockResolvedValue({ error: null })
   supabaseClientMock.storage.from.mockReset().mockImplementation(() => ({
     upload: vi.fn().mockResolvedValue({ error: null }),
     getPublicUrl: vi.fn(() => ({

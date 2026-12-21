@@ -73,13 +73,15 @@ describe('물품 데이터', () => {
   it('[CI-DATA-003] 정적 데이터와 거리 필드 없는 DB 물품을 병합하고 DB 오류를 전달한다', async () => {
     const { loadItems } = await import('../../src/data/items')
     const databaseItem = {
-      item_id: 'ITEM-004',
+      id: '00000000-0000-4000-8000-000000000004',
+      owner_id: 'user-004',
       item_name: 'DB 물품',
-      category_id: 'ETC',
+      category: 'ETC',
       description: '데이터베이스에서 조회한 물품',
       condition: '새 상품 수준',
       daily_price: 1200,
       image_url: 'https://storage.example/db-item.png',
+      created_at: '2026-12-21T03:00:00.000Z',
     }
     supabaseClientMock.from.mockImplementation(() =>
       createQueryMock({ data: [databaseItem], error: null }),
@@ -87,14 +89,16 @@ describe('물품 데이터', () => {
 
     const loadedItems = await loadItems()
     expect(loadedItems.map((item) => item.itemid)).toEqual([
-      'item-004',
+      '00000000-0000-4000-8000-000000000004',
       'item-001',
       'item-002',
       'item-003',
     ])
     expect(loadedItems[0]).toMatchObject({
-      itemid: 'item-004',
-      item_id: 'ITEM-004',
+      itemid: '00000000-0000-4000-8000-000000000004',
+      item_id: '00000000-0000-4000-8000-000000000004',
+      owner_id: 'user-004',
+      category_id: 'ETC',
       usage_precautions: '',
     })
     expect(loadedItems[0]).not.toHaveProperty('distanceKm')
