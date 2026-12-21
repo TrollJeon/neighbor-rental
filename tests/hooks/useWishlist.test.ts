@@ -28,27 +28,27 @@ describe('희망 목록 저장소', () => {
     })
 
     expect(result.current.wishlistIds).toEqual(['item-001'])
-    expect(window.localStorage.getItem('gakkai_wishlist')).toBe(
+    expect(window.localStorage.getItem('gakkai_wishlist:guest')).toBe(
       '["item-001"]',
     )
   })
 
   it('[CI-WISH-002][TC-WISH-005/012/013] 정상 복원·손상 복구·중복 ID 정규화를 수행한다', async () => {
     window.localStorage.setItem(
-      'gakkai_wishlist',
+      'gakkai_wishlist:guest',
       '["ITEM-001","item-001","item-002"]',
     )
     const first = await renderFreshWishlist()
     expect(first.result.current.wishlistIds).toEqual(['item-001', 'item-002'])
-    expect(window.localStorage.getItem('gakkai_wishlist')).toBe(
+    expect(window.localStorage.getItem('gakkai_wishlist:guest')).toBe(
       '["item-001","item-002"]',
     )
     first.unmount()
 
-    window.localStorage.setItem('gakkai_wishlist', '{broken json')
+    window.localStorage.setItem('gakkai_wishlist:guest', '{broken json')
     const second = await renderFreshWishlist()
     expect(second.result.current.wishlistIds).toEqual([])
-    expect(window.localStorage.getItem('gakkai_wishlist')).toBe('[]')
+    expect(window.localStorage.getItem('gakkai_wishlist:guest')).toBe('[]')
   })
 
   it('[CI-WISH-003][TC-WISH-006] localStorage 차단 시 메모리 상태와 제한 표시를 유지한다', async () => {
@@ -86,8 +86,20 @@ describe('희망 목록 저장소', () => {
       '["item-001"]',
     )
 
-    first.rerender({ userId: 'b-user' })
-    expect(first.result.current.wishlistIds).toEqual([])
-    expect(window.localStorage.getItem('gakkai_wishlist:b-user')).toBe('[]')
+    const second = renderHook(() => useWishlist('b-user'))
+    expect(second.result.current.wishlistIds).toEqual([])
+
+    act(() => {
+      second.result.current.addWishlistItem(
+        'item-002',
+        fixtureItems,
+        period,
+      )
+    })
+    expect(first.result.current.wishlistIds).toEqual(['item-001'])
+    expect(second.result.current.wishlistIds).toEqual(['item-002'])
+    expect(window.localStorage.getItem('gakkai_wishlist:b-user')).toBe(
+      '["item-002"]',
+    )
   })
 })

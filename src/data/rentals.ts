@@ -1,4 +1,5 @@
 import type { ItemRecord, RentalPeriod } from '../types/item'
+import { loadActiveRentedItemIds } from './items'
 import { getRentalDays } from '../utils/rentalDays'
 
 export type RentalRecord = {
@@ -203,6 +204,10 @@ export async function createApprovedRental({
   }
   if (item.owner_id === renterId) {
     throw new Error('본인이 등록한 물품은 대여 신청할 수 없습니다.')
+  }
+  const activeRentedItemIds = await loadActiveRentedItemIds()
+  if (activeRentedItemIds.has(item.item_id.toLowerCase())) {
+    throw new Error('현재 다른 사용자가 대여 중인 물품입니다.')
   }
 
   const { supabaseClient } = await import('../lib/supabseClient')

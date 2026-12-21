@@ -142,6 +142,22 @@ describe('홈 목록 검색과 거리 조건', () => {
     ).not.toHaveTextContent(/km|m$/)
   })
 
+  it('활성 대여 RPC가 반환한 물품을 대여중으로 표시한다', async () => {
+    supabaseClientMock.rpc.mockResolvedValue({
+      data: [databaseItem.id],
+      error: null,
+    })
+    setDatabaseItems([databaseItem])
+    render(<App />)
+
+    const itemList = await screen.findByRole('region', { name: '물품 목록' })
+    const rentedItem = within(itemList).getByRole('link', { name: /DB 공구/ })
+    expect(rentedItem).toHaveTextContent('대여중')
+    expect(supabaseClientMock.rpc).toHaveBeenCalledWith(
+      'lab_active_rented_items',
+    )
+  })
+
   it('[CI-DIST-002] URL 검색·카테고리·거리 조건을 읽고 canonical query로 동기화한다', async () => {
     const params = new URLSearchParams({
       q: '드릴',

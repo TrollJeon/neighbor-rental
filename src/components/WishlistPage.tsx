@@ -74,6 +74,14 @@ function WishlistPage({
       return
     }
 
+    if (item.is_rented) {
+      setRequestError({
+        itemId: item.itemid,
+        message: '현재 다른 사용자가 대여 중인 물품입니다.',
+      })
+      return
+    }
+
     if (
       getRentalDays(rentalPeriod.startDate, rentalPeriod.endDate) === null
     ) {
@@ -102,7 +110,11 @@ function WishlistPage({
     } catch (error) {
       setRequestError({
         itemId: item.itemid,
-        message: `대여 신청에 실패했습니다. ${getAuthErrorMessage(error)}`,
+        message:
+          error instanceof Error &&
+          error.message === '현재 다른 사용자가 대여 중인 물품입니다.'
+            ? error.message
+            : `대여 신청에 실패했습니다. ${getAuthErrorMessage(error)}`,
       })
     } finally {
       if (processingItemRef.current === item.itemid) {
@@ -135,6 +147,7 @@ function WishlistPage({
               <WishlistItemCard
                 item={item}
                 key={item.itemid}
+                isRented={Boolean(item.is_rented)}
                 rentalPeriod={rentalPeriods[item.itemid]}
                 authLoading={authLoading}
                 isProcessing={processingItemId === item.itemid}

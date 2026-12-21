@@ -25,7 +25,7 @@ export const conditionClassNames = {
 } as const
 export const rentalStatusLabels = {
   available: '대여 가능',
-  rented: '대여 중',
+  rented: '대여중',
 } as const
 
 export type CategoryId = keyof typeof categoryLabels
@@ -42,6 +42,7 @@ export type ItemRecord = {
   itemid: string
   item_id: string
   owner_id?: string
+  is_rented?: boolean
   item_name: string
   category_id: CategoryId
   description: string

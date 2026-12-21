@@ -23,6 +23,37 @@ const itemFields = [
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
+export async function loadActiveRentedItemIds(): Promise<Set<string>> {
+  const { supabaseClient } = await import('../lib/supabseClient')
+  const { data, error } = await supabaseClient.rpc('lab_active_rented_items')
+  if (error) throw error
+  if (!Array.isArray(data)) {
+    throw new Error('현재 대여 중인 물품 데이터 형식이 올바르지 않습니다.')
+  }
+
+  const itemIds = new Set<string>()
+  data.forEach((value, index) => {
+    const itemId =
+      typeof value === 'string'
+        ? value
+        : isRecord(value)
+          ? typeof value.item_id === 'string'
+            ? value.item_id
+            : typeof value.id === 'string'
+              ? value.id
+              : null
+          : null
+    if (!itemId || itemId.trim().length === 0) {
+      throw new Error(
+        `현재 대여 중인 물품 데이터의 ${index + 1}번째 ID가 올바르지 않습니다.`,
+      )
+    }
+    itemIds.add(itemId.toLowerCase())
+  })
+
+  return itemIds
+}
+
 const isCategoryId = (value: unknown): value is CategoryId =>
   typeof value === 'string' &&
   Object.prototype.hasOwnProperty.call(categoryLabels, value)
@@ -147,12 +178,16 @@ export async function loadItems(signal?: AbortSignal): Promise<ItemRecord[]> {
   const databaseItemIds = new Set(
     databaseItems.map((item) => item.item_id.toLowerCase()),
   )
+  const activeRentedItemIds = await loadActiveRentedItemIds()
   return [
     ...databaseItems,
     ...items.filter(
       (item) => !databaseItemIds.has(item.item_id.toLowerCase()),
     ),
-  ]
+  ].map((item) => ({
+    ...item,
+    is_rented: activeRentedItemIds.has(item.item_id.toLowerCase()),
+  }))
 }
 
 export const formatPrice = (price: number) =>

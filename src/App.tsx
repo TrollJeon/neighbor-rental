@@ -19,6 +19,7 @@ import WishlistPage from './components/WishlistPage'
 import RentalsPage from './components/RentalsPage'
 import RentalReviewPage from './components/RentalReviewPage'
 import NewItemPage from './components/NewItemPage'
+import MyItemsPage from './components/MyItemsPage'
 import { AuthProvider } from './contexts/AuthContext'
 import { loadItems, withDistanceTestData } from './data/items'
 import { useWishlist } from './hooks/useWishlist'
@@ -269,6 +270,16 @@ function AppContent() {
           <Route
             path="/items/new"
             element={<NewItemPage onItemCreated={retryLoading} />}
+          />
+          <Route
+            path="/my-items"
+            element={
+              <MyItemsPage
+                status={status}
+                items={items}
+                onRetry={retryLoading}
+              />
+            }
           />
           <Route
             path="/wishlist"
