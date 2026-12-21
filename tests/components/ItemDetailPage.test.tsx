@@ -5,7 +5,7 @@ import ItemDetailPage from '../../src/components/ItemDetailPage'
 import ItemCoreInformation from '../../src/components/ItemCoreInformation'
 import { fixtureItems } from '../fixtures/items'
 
-function renderDetail(itemId: string) {
+function renderDetail(itemId: string, currentUserId: string | null = null) {
   return render(
     <MemoryRouter initialEntries={[`/items/${itemId}`]}>
       <Routes>
@@ -15,6 +15,7 @@ function renderDetail(itemId: string) {
             <ItemDetailPage
               status="success"
               items={fixtureItems}
+              currentUserId={currentUserId}
               onRetry={vi.fn()}
               wishlistIds={[]}
               storageLimited={false}
@@ -59,10 +60,19 @@ describe('물품 상세 화면과 대여 계산', () => {
     ).toHaveAttribute('href', '/#items')
   })
 
+  it('내가 등록한 물품에는 희망 목록 추가 버튼을 렌더링하지 않는다', () => {
+    renderDetail('item-001', 'user-002')
+
+    expect(
+      screen.queryByRole('button', { name: '희망 목록 추가' }),
+    ).not.toBeInTheDocument()
+  })
+
   it('[CI-DETAIL-003][TC-DETAIL-003~007,012~014] 유효 기간에 맞춰 계산하고 잘못된 기간이면 금액을 숨긴다', () => {
     render(
       <ItemCoreInformation
         item={fixtureItems[0]}
+        currentUserId={null}
         rentalStatus="available"
         isWishlisted={false}
         storageLimited={false}

@@ -36,6 +36,11 @@ function ProductCard({ item, returnTo }: ProductCardProps) {
             >
               {item.condition}
             </span>
+            {item.is_rented && (
+              <span className="rental-status-badge rental-status-rented">
+                대여중
+              </span>
+            )}
             {item.distanceKm !== undefined && (
               <span className="product-distance">
                 {formatDistance(item.distanceKm)}

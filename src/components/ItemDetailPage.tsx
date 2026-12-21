@@ -5,7 +5,6 @@ import {
   type LoadStatus,
   type RentalPeriod,
 } from '../types/item'
-import { rentalStatusTestData } from '../data/itemTestData'
 import DataStateNotice from './DataStateNotice'
 import ItemCoreInformation from './ItemCoreInformation'
 import ItemImage from './ItemImage'
@@ -13,6 +12,7 @@ import ItemImage from './ItemImage'
 type ItemDetailPageProps = {
   status: LoadStatus
   items: ItemRecord[]
+  currentUserId?: string | null
   onRetry: () => void
   wishlistIds: string[]
   storageLimited: boolean
@@ -32,6 +32,7 @@ type ItemDetailLocationState = {
 function ItemDetailPage({
   status,
   items,
+  currentUserId,
   onRetry,
   wishlistIds,
   storageLimited,
@@ -124,9 +125,8 @@ function ItemDetailPage({
           />
           <ItemCoreInformation
             item={item}
-            rentalStatus={
-              rentalStatusTestData[item.itemid] ?? 'available'
-            }
+            currentUserId={currentUserId}
+            rentalStatus={item.is_rented ? 'rented' : 'available'}
             isWishlisted={wishlistIds.includes(item.itemid)}
             rentalPeriod={rentalPeriods[item.itemid]}
             storageLimited={storageLimited}

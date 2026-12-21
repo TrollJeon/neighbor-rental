@@ -2,20 +2,11 @@ import { useSyncExternalStore } from 'react'
 import type { ItemRecord, RentalPeriod } from '../types/item'
 import { getRentalDays } from '../utils/rentalDays'
 
-const LEGACY_WISHLIST_STORAGE_KEY = 'gakkai_wishlist'
-const LEGACY_RENTAL_PERIOD_STORAGE_KEY = 'gakkai_rental_periods'
-
 function getScopeKeys(userId: string | null) {
-  if (!userId) {
-    return {
-      wishlist: LEGACY_WISHLIST_STORAGE_KEY,
-      rentalPeriods: LEGACY_RENTAL_PERIOD_STORAGE_KEY,
-    }
-  }
-
+  const scope = encodeURIComponent(userId ?? 'guest')
   return {
-    wishlist: `gakkai_wishlist:${encodeURIComponent(userId)}`,
-    rentalPeriods: `gakkai_rental_periods:${encodeURIComponent(userId)}`,
+    wishlist: `gakkai_wishlist:${scope}`,
+    rentalPeriods: `gakkai_rental_periods:${scope}`,
   }
 }
 
@@ -27,22 +18,32 @@ type WishlistSnapshot = {
   storageLimited: boolean
 }
 
-let snapshot: WishlistSnapshot = {
+const emptySnapshot: WishlistSnapshot = {
   ids: [],
   rentalPeriods: {},
   storageLimited: false,
 }
-const serverSnapshot: WishlistSnapshot = {
-  ids: [],
-  rentalPeriods: {},
-  storageLimited: false,
-}
-let isInitialized = false
-let initializedUserId: string | null | undefined
-const listeners = new Set<() => void>()
+const snapshots = new Map<string, WishlistSnapshot>()
+const initializedScopes = new Set<string>()
+const listeners = new Map<string, Set<() => void>>()
 
-function notifyListeners() {
-  listeners.forEach((listener) => listener())
+function getScopeId(userId: string | null) {
+  return userId ?? 'guest'
+}
+
+function getWishlistSnapshot(userId: string | null) {
+  return snapshots.get(getScopeId(userId)) ?? emptySnapshot
+}
+
+function setWishlistSnapshot(
+  userId: string | null,
+  nextSnapshot: WishlistSnapshot,
+) {
+  snapshots.set(getScopeId(userId), nextSnapshot)
+}
+
+function notifyListeners(userId: string | null) {
+  listeners.get(getScopeId(userId))?.forEach((listener) => listener())
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -143,9 +144,9 @@ function parseRentalPeriods(value: string | null, ids: string[]) {
 }
 
 function initializeWishlist(userId: string | null) {
-  if (isInitialized && initializedUserId === userId) return
-  isInitialized = true
-  initializedUserId = userId
+  const scopeId = getScopeId(userId)
+  if (initializedScopes.has(scopeId)) return
+  initializedScopes.add(scopeId)
   const storageKeys = getScopeKeys(userId)
 
   let storedWishlist: string | null
@@ -154,7 +155,11 @@ function initializeWishlist(userId: string | null) {
     storedWishlist = window.localStorage.getItem(storageKeys.wishlist)
     storedRentalPeriods = window.localStorage.getItem(storageKeys.rentalPeriods)
   } catch {
-    snapshot = { ids: [], rentalPeriods: {}, storageLimited: true }
+    setWishlistSnapshot(userId, {
+      ids: [],
+      rentalPeriods: {},
+      storageLimited: true,
+    })
     return
   }
 
@@ -169,12 +174,12 @@ function initializeWishlist(userId: string | null) {
   const shouldRepairWishlist =
     parsedWishlist.corrupted ||
     (storedWishlist !== null && normalizedWishlist !== storedWishlist) ||
-    (userId !== null && storedWishlist === null)
+    storedWishlist === null
   const shouldRepairRentalPeriods =
     parsedRentalPeriods.corrupted ||
     (storedRentalPeriods !== null &&
       normalizedRentalPeriods !== storedRentalPeriods) ||
-    (userId !== null && storedRentalPeriods === null)
+    storedRentalPeriods === null
 
   let storageLimited = false
   if (shouldRepairWishlist) storageLimited = writeWishlist(ids, storageKeys)
@@ -183,22 +188,28 @@ function initializeWishlist(userId: string | null) {
       writeRentalPeriods(rentalPeriods, storageKeys) || storageLimited
   }
 
-  snapshot = { ids, rentalPeriods, storageLimited }
+  setWishlistSnapshot(userId, { ids, rentalPeriods, storageLimited })
 }
 
 function subscribeForUser(userId: string | null, listener: () => void) {
-  listeners.add(listener)
+  const scopeId = getScopeId(userId)
+  const scopeListeners = listeners.get(scopeId) ?? new Set<() => void>()
+  scopeListeners.add(listener)
+  listeners.set(scopeId, scopeListeners)
   initializeWishlist(userId)
   listener()
-  return () => listeners.delete(listener)
+  return () => {
+    scopeListeners.delete(listener)
+    if (scopeListeners.size === 0) listeners.delete(scopeId)
+  }
 }
 
-function getSnapshot() {
-  return snapshot
+function getSnapshot(userId: string | null) {
+  return getWishlistSnapshot(userId)
 }
 
 function getServerSnapshot(): WishlistSnapshot {
-  return serverSnapshot
+  return emptySnapshot
 }
 
 function addWishlistItem(
@@ -207,22 +218,23 @@ function addWishlistItem(
   rentalPeriod: RentalPeriod,
   userId: string | null,
 ) {
+  const current = getWishlistSnapshot(userId)
   if (
     !availableItems.some((item) => item.itemid === itemId) ||
-    snapshot.ids.includes(itemId) ||
+    current.ids.includes(itemId) ||
     getRentalDays(rentalPeriod.startDate, rentalPeriod.endDate) === null
   ) {
     return
   }
 
-  const ids = [...snapshot.ids, itemId]
-  const rentalPeriods = { ...snapshot.rentalPeriods, [itemId]: rentalPeriod }
-  snapshot = {
+  const ids = [...current.ids, itemId]
+  const rentalPeriods = { ...current.rentalPeriods, [itemId]: rentalPeriod }
+  setWishlistSnapshot(userId, {
     ids,
     rentalPeriods,
     storageLimited: persistSnapshot(ids, rentalPeriods, getScopeKeys(userId)),
-  }
-  notifyListeners()
+  })
+  notifyListeners(userId)
 }
 
 function setWishlistRentalPeriod(
@@ -230,9 +242,10 @@ function setWishlistRentalPeriod(
   rentalPeriod: RentalPeriod | null,
   userId: string | null,
 ) {
-  if (!snapshot.ids.includes(itemId)) return
+  const current = getWishlistSnapshot(userId)
+  if (!current.ids.includes(itemId)) return
 
-  const rentalPeriods = { ...snapshot.rentalPeriods }
+  const rentalPeriods = { ...current.rentalPeriods }
   if (
     rentalPeriod &&
     getRentalDays(rentalPeriod.startDate, rentalPeriod.endDate) !== null
@@ -242,36 +255,37 @@ function setWishlistRentalPeriod(
     delete rentalPeriods[itemId]
   }
 
-  snapshot = {
-    ...snapshot,
+  setWishlistSnapshot(userId, {
+    ...current,
     rentalPeriods,
     storageLimited: persistSnapshot(
-      snapshot.ids,
+      current.ids,
       rentalPeriods,
       getScopeKeys(userId),
     ),
-  }
-  notifyListeners()
+  })
+  notifyListeners(userId)
 }
 
 function removeWishlistItem(itemId: string, userId: string | null) {
-  if (!snapshot.ids.includes(itemId)) return
+  const current = getWishlistSnapshot(userId)
+  if (!current.ids.includes(itemId)) return
 
-  const ids = snapshot.ids.filter((savedItemId) => savedItemId !== itemId)
-  const rentalPeriods = { ...snapshot.rentalPeriods }
+  const ids = current.ids.filter((savedItemId) => savedItemId !== itemId)
+  const rentalPeriods = { ...current.rentalPeriods }
   delete rentalPeriods[itemId]
-  snapshot = {
+  setWishlistSnapshot(userId, {
     ids,
     rentalPeriods,
     storageLimited: persistSnapshot(ids, rentalPeriods, getScopeKeys(userId)),
-  }
-  notifyListeners()
+  })
+  notifyListeners(userId)
 }
 
 export function useWishlist(userId: string | null = null) {
   const wishlist = useSyncExternalStore(
     (listener) => subscribeForUser(userId, listener),
-    getSnapshot,
+    () => getSnapshot(userId),
     getServerSnapshot,
   )
 

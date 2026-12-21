@@ -14,6 +14,9 @@ function Header({ wishlistCount }: HeaderProps) {
   const [signOutError, setSignOutError] = useState<string | null>(null)
   const location = useLocation()
   const { session, isLoading, signOut } = useAuth()
+  const visibleNavigationItems = navigationItems.filter(
+    (item) => !item.requiresAuth || Boolean(session),
+  )
   const currentPath =
     location.pathname === '/login' || location.pathname === '/signup'
       ? '/'
@@ -93,7 +96,7 @@ function Header({ wishlistCount }: HeaderProps) {
           className={`primary-navigation${isMenuOpen ? ' is-open' : ''}`}
           aria-label="주 메뉴"
         >
-          {navigationItems.map((item) => (
+          {visibleNavigationItems.map((item) => (
             <Link
               className="navigation-link"
               to={item.href}
@@ -132,7 +135,7 @@ function Header({ wishlistCount }: HeaderProps) {
         aria-label="모바일 주 메뉴"
         aria-hidden={!isMenuOpen}
       >
-        {navigationItems.map((item) => (
+        {visibleNavigationItems.map((item) => (
           <Link
             className="navigation-link"
             to={item.href}
