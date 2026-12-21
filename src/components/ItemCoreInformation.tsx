@@ -36,7 +36,10 @@ function ItemCoreInformation({
   onSaveRentalPeriod,
   onRemoveFromWishlist,
 }: ItemCoreInformationProps) {
-  const isOwner = Boolean(currentUserId && item.owner_id === currentUserId)
+  const isOwner = Boolean(
+    currentUserId &&
+      item.owner_id?.toLowerCase() === currentUserId.toLowerCase(),
+  )
   const [rentalPeriod, setRentalPeriod] = useState<RentalPeriod>(() => {
     if (savedRentalPeriod) return savedRentalPeriod
     const today = getLocalDateString()
@@ -93,6 +96,11 @@ function ItemCoreInformation({
           {rentalStatusLabels[rentalStatus]}
         </span>
       </div>
+      {isOwner && (
+        <p className="item-owner-notice" role="status">
+          내가 등록한 물품입니다.
+        </p>
+      )}
 
       <section className="item-detail-copy" aria-labelledby="item-description-heading">
         <h2 id="item-description-heading">물품 설명</h2>

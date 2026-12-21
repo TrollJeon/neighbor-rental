@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
+import { testSession } from '../fixtures/auth'
 import NeighborhoodItemsSection from '../../src/components/NeighborhoodItemsSection'
 import { fixtureItems } from '../fixtures/items'
 import {
@@ -156,6 +157,56 @@ describe('홈 목록 검색과 거리 조건', () => {
     expect(supabaseClientMock.rpc).toHaveBeenCalledWith(
       'lab_active_rented_items',
     )
+  })
+
+  it('로그인한 사용자의 물품을 홈 검색 결과와 추천 목록에서 제외한다', async () => {
+    const itemsWithOwner = fixtureItems.map((item, index) =>
+      index === 0 ? { ...item, owner_id: 'USER-001' } : item,
+    )
+    installItemsFetch(itemsWithOwner)
+    supabaseClientMock.auth.getSession.mockResolvedValue({
+      data: { session: testSession },
+      error: null,
+    })
+
+    render(<App />)
+
+    const recommendations = await screen.findByRole('region', {
+      name: '추천 물품',
+    })
+    const itemList = screen.getByRole('region', { name: '물품 목록' })
+    expect(
+      within(recommendations).queryByRole('link', { name: /전동드릴/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(itemList).queryByRole('link', { name: /전동드릴/ }),
+    ).not.toBeInTheDocument()
+    expect(within(itemList).getByText('총 2개')).toBeVisible()
+  })
+
+  it('비로그인 사용자에게는 등록자 본인의 물품도 표시한다', async () => {
+    const itemsWithOwner = fixtureItems.map((item, index) =>
+      index === 0 ? { ...item, owner_id: 'USER-001' } : item,
+    )
+    installItemsFetch(itemsWithOwner)
+    supabaseClientMock.auth.getSession.mockResolvedValue({
+      data: { session: null },
+      error: null,
+    })
+
+    render(<App />)
+
+    const recommendations = await screen.findByRole('region', {
+      name: '추천 물품',
+    })
+    const itemList = screen.getByRole('region', { name: '물품 목록' })
+    expect(
+      within(recommendations).getByRole('link', { name: /전동드릴/ }),
+    ).toBeVisible()
+    expect(
+      within(itemList).getByRole('link', { name: /전동드릴/ }),
+    ).toBeVisible()
+    expect(within(itemList).getByText('총 3개')).toBeVisible()
   })
 
   it('[CI-DIST-002] URL 검색·카테고리·거리 조건을 읽고 canonical query로 동기화한다', async () => {

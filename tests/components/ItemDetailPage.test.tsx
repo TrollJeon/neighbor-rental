@@ -61,8 +61,9 @@ describe('물품 상세 화면과 대여 계산', () => {
   })
 
   it('내가 등록한 물품에는 희망 목록 추가 버튼을 렌더링하지 않는다', () => {
-    renderDetail('item-001', 'user-002')
+    renderDetail('item-001', 'USER-002')
 
+    expect(screen.getByText('내가 등록한 물품입니다.')).toBeVisible()
     expect(
       screen.queryByRole('button', { name: '희망 목록 추가' }),
     ).not.toBeInTheDocument()

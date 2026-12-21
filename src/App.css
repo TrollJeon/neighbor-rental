@@ -1101,6 +1101,18 @@
   color: #991b1b;
 }
 
+.item-owner-notice {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background);
+  color: var(--color-brand);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
 .item-detail-copy h2,
 .item-detail-precautions h2 {
   margin: 20px 0 8px;

@@ -18,7 +18,7 @@ function renderWithAuth(auth: AuthContextValue) {
         <MyItemsPage
           status="success"
           items={[
-            { ...fixtureItems[0], owner_id: testSession.user.id },
+            { ...fixtureItems[0], owner_id: testSession.user.id.toUpperCase() },
             { ...fixtureItems[1], owner_id: 'another-user' },
           ]}
           onRetry={vi.fn()}
